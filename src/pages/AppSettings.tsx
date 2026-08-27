@@ -18,7 +18,8 @@ const AppSettings: React.FC = () => {
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [appName, setAppName] = useState('Application');
   const [recoveryEmailSenderId, setRecoveryEmailSenderId] = useState<number | null>(null);
-  const [inquiriesNotificationEmail, setInquiriesNotificationEmail] = useState<string>('');
+  const [inquiriesNotificationEmails, setInquiriesNotificationEmails] = useState<string[]>([]);
+  const [notificationEmailInput, setNotificationEmailInput] = useState<string>('');
   const [notificationEmailSenderId, setNotificationEmailSenderId] = useState<number | null>(null);
   const [loadingConfig, setLoadingConfig] = useState(false);
   const [sendingNotificationTest, setSendingNotificationTest] = useState(false);
@@ -74,7 +75,7 @@ const AppSettings: React.FC = () => {
       setTwoFactorEnabled(config.twoFactorEnabled);
       setAppName(config.appName || 'Application');
       setRecoveryEmailSenderId(config.recoveryEmailSenderId || null);
-      setInquiriesNotificationEmail(config.inquiriesNotificationEmail || '');
+      setInquiriesNotificationEmails(config.inquiriesNotificationEmails || []);
       setNotificationEmailSenderId(config.notificationEmailSenderId || null);
     } catch (err: any) {
       console.error('Failed to load config:', err);
@@ -136,15 +137,50 @@ const AppSettings: React.FC = () => {
     }
   };
 
+  const handleAddNotificationEmail = () => {
+    const result = addEmailToArray(notificationEmailInput, inquiriesNotificationEmails);
+    if (result === null) {
+      return;
+    }
+    if (result.length > 10) {
+      setError('You can add up to 10 notification emails.');
+      return;
+    }
+    setInquiriesNotificationEmails(result);
+    setNotificationEmailInput('');
+    setError(null);
+  };
+
+  const handleRemoveNotificationEmail = (index: number) => {
+    setInquiriesNotificationEmails(inquiriesNotificationEmails.filter((_, i) => i !== index));
+  };
+
   const handleUpdateNotificationConfig = async () => {
     try {
       setLoadingConfig(true);
       setError(null);
+
+      let emailsToSave = [...inquiriesNotificationEmails];
+      if (notificationEmailInput.trim()) {
+        const result = addEmailToArray(notificationEmailInput, emailsToSave);
+        if (result === null) {
+          setLoadingConfig(false);
+          return;
+        }
+        if (result.length > 10) {
+          setError('You can add up to 10 notification emails.');
+          setLoadingConfig(false);
+          return;
+        }
+        emailsToSave = result;
+        setNotificationEmailInput('');
+      }
+
       const { config } = await configService.updateConfig({ 
-        inquiriesNotificationEmail: inquiriesNotificationEmail.trim() || null,
+        inquiriesNotificationEmails: emailsToSave,
         notificationEmailSenderId: notificationEmailSenderId
       });
-      setInquiriesNotificationEmail(config.inquiriesNotificationEmail || '');
+      setInquiriesNotificationEmails(config.inquiriesNotificationEmails || []);
       setNotificationEmailSenderId(config.notificationEmailSenderId || null);
       setSuccess('Notification settings updated successfully');
     } catch (err: any) {
@@ -765,24 +801,61 @@ const AppSettings: React.FC = () => {
         <div className="bg-white shadow-xs rounded-xl p-6">
           <h2 className="text-xl font-semibold text-gray-900 mb-4">Inquiry & Meeting Notifications</h2>
           <p className="text-sm text-gray-600 mb-6">
-            Configure where you want to receive email notifications when a new quote inquiry or meeting request is submitted.
+            Choose the emails that should receive a full summary when a client submits a quote or meeting request. The backend sends these emails — the client does not.
           </p>
           
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="notificationEmail" className="block text-sm font-medium text-gray-700 mb-2">
-                  Recipient Email
+                  Recipient Emails
                 </label>
-                <input
-                  id="notificationEmail"
-                  type="email"
-                  value={inquiriesNotificationEmail}
-                  onChange={(e) => setInquiriesNotificationEmail(e.target.value)}
-                  className="block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600"
-                  placeholder="your-email@example.com"
-                />
-                <p className="mt-1 text-xs text-gray-500">Leave empty to disable notifications.</p>
+                <div className="flex gap-2">
+                  <input
+                    id="notificationEmail"
+                    type="email"
+                    value={notificationEmailInput}
+                    onChange={(e) => setNotificationEmailInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddNotificationEmail();
+                      }
+                    }}
+                    className="block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600"
+                    placeholder="your-email@example.com"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddNotificationEmail}
+                    disabled={!notificationEmailInput.trim() || inquiriesNotificationEmails.length >= 10}
+                    className="rounded-md bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-primary-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  >
+                    Add
+                  </button>
+                </div>
+                {inquiriesNotificationEmails.length > 0 ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {inquiriesNotificationEmails.map((email, idx) => (
+                      <span
+                        key={`${email}-${idx}`}
+                        className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-sm text-gray-700"
+                      >
+                        {email}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveNotificationEmail(idx)}
+                          className="text-gray-500 hover:text-gray-800 cursor-pointer"
+                          aria-label={`Remove ${email}`}
+                        >
+                          <XMarkIcon className="size-4" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-gray-500">No recipients yet. Leave empty to disable notifications.</p>
+                )}
               </div>
 
               <div>
@@ -816,7 +889,7 @@ const AppSettings: React.FC = () => {
                 {loadingConfig ? 'Saving...' : 'Save Settings'}
               </button>
               
-              {inquiriesNotificationEmail && notificationEmailSenderId && (
+              {inquiriesNotificationEmails.length > 0 && notificationEmailSenderId && (
                 <button
                   type="button"
                   onClick={handleSendNotificationTest}

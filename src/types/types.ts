@@ -134,7 +134,7 @@ export interface Configuration {
     id: number;
     email: string;
   } | null;
-  inquiriesNotificationEmail?: string | null;
+  inquiriesNotificationEmails: string[];
   notificationEmailSenderId?: number | null;
   notificationEmailSender?: {
     id: number;

@@ -11,7 +11,7 @@ export const configService = {
     twoFactorEnabled?: boolean;
     appName?: string;
     recoveryEmailSenderId?: number | null;
-    inquiriesNotificationEmail?: string | null;
+    inquiriesNotificationEmails?: string[];
     notificationEmailSenderId?: number | null;
   }): Promise<{ config: Configuration }> {
     const response = await api.put<ApiResponse & { config: Configuration }>('/admin/config', data);
