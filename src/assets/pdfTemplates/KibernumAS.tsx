@@ -1,5 +1,6 @@
 import React from "react";
 import "../pdf.css";
+import { invoiceProjectCode } from "../../utils/invoiceUtils";
 
 export interface KibernumASItem {
   executedBy: string;
@@ -115,7 +116,7 @@ const KibernumAS = React.forwardRef<HTMLDivElement, KibernumASProps>(({ date, it
         </div>
         <div className="separator-20-mm" />
         <div>
-          We are informing you on the services competed during the month of <span className="font-semibold">{monthName}</span> for the project STRD-0004
+          We are informing you on the services competed during the month of <span className="font-semibold">{monthName}</span> for the project {invoiceProjectCode(date)}
         </div>
         <div className="separator-20-mm" />
 

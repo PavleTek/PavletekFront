@@ -3,6 +3,7 @@ import logoImage from "../Transparent_Image_5.png";
 import "../invoice.css";
 import "../pdf.css";
 import type { Company, Contact } from "../../types";
+import { invoiceProjectCode } from "../../utils/invoiceUtils";
 
 export interface InvoiceItem {
   quantity: number;
@@ -73,8 +74,9 @@ const PavletekInvoice = React.forwardRef<HTMLDivElement, PavletekInvoiceProps>((
 
   const formattedDate = formatDate(date);
 
-  // Generate description from date: "Software development services for [Month Year] for project STRD-0004"
+  // Generate description from date: "Software development services for [Month Year] for the project STRD-0008"
   const generateDescription = (dateString: string): string => {
+    const projectCode = invoiceProjectCode(dateString);
     try {
       // Parse date safely - handle MM/DD/YYYY format from toLocaleDateString
       let dateObj: Date;
@@ -91,10 +93,10 @@ const PavletekInvoice = React.forwardRef<HTMLDivElement, PavletekInvoiceProps>((
       }
       const month = dateObj.toLocaleString('en-US', { month: 'long' });
       const year = dateObj.getFullYear();
-      return `Software development services for ${month} ${year} for the project STRD-0004`;
+      return `Software development services for ${month} ${year} for the project ${projectCode}`;
     } catch (error) {
       // Fallback if date parsing fails
-      return "Software development services for the project STRD-0004";
+      return `Software development services for the project ${projectCode}`;
     }
   };
 

@@ -40,6 +40,32 @@ export const formatDateForFilename = (dateString: string): string => {
   return `${month}_${year}`;
 };
 
+// Invoices dated September 2026 or later print STRD-0008.
+// Earlier dates keep STRD-0004 so regenerated history stays unchanged.
+const PROJECT_CODE_CUTOVER = new Date(2026, 8, 1);
+
+const parseInvoiceDate = (dateString: string): Date | null => {
+  if (!dateString) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    const [year, month, day] = dateString.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateString)) {
+    const [month, day, year] = dateString.split("/").map(Number);
+    return new Date(year, month - 1, day);
+  }
+  const parsed = new Date(dateString);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+export const invoiceProjectCode = (dateString: string): string => {
+  const date = parseInvoiceDate(dateString);
+  if (!date || date >= PROJECT_CODE_CUTOVER) {
+    return "STRD-0008";
+  }
+  return "STRD-0004";
+};
+
 export const getInvoicePreviewDataFromInvoice = (invoice: Invoice) => {
   const items = invoice.items && Array.isArray(invoice.items) ? invoice.items.map(item => ({
     quantity: item.quantity ?? 0,
